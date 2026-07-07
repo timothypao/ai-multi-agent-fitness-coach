@@ -1,0 +1,29 @@
+# ── Personal health data — NEVER commit (this repo is public) ────────────────
+# Raw exports (Strava GPS/HR, MyFitnessPal nutrition+weight, Garmin HRV/sleep,
+# historical lifting logs) and everything the pipeline derives from them.
+data/raw/
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+data/interim/
+
+# Raw export folders at the project root, matched generically (not by exact
+# name) since these get re-exported periodically and the name/date suffix
+# changes each time — e.g. "Strava Export 7_6_2026", "Garmin Export 7_6_2026".
+MyFitnessPal Export*/
+Strava Export*/
+Garmin Export*/
+Historical Training Logs*/
+Google Sheets Training Logs*/
+
+# ── Python / project tooling ───────────────────────────────────────────────
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# ── OS cruft ─────────────────────────────────────────────────────────────────
+.DS_Store
+
+# ── Local tooling config (machine-specific, not for a public repo) ──────────
+.claude/settings.local.json
