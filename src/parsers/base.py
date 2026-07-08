@@ -27,9 +27,34 @@ from ..records import StrengthSetRec
 from .. import units
 
 
+# ── Corrupted-cell guard (shared across every extraction function below) ──────
+# Excel sometimes auto-formats an ambiguous typed value (e.g. '3/10' meaning a
+# pain-scale score, or '6-7-7' meaning three numbers) into a real date/datetime
+# cell. Once that's happened, the original value is gone — the cell only
+# stringifies to something like '2022-03-10 00:00:00'. Blindly regexing a
+# number out of that string finds a real digit run (usually the year) that
+# LOOKS like a plausible weight/rep/RPE value but has no relationship to
+# anything the athlete actually logged. This exact failure mode was found and
+# fixed three times independently (Idriss's RPE, Idriss's reps, standard_
+# block's reps) before being centralized here — every scalar-extraction
+# function in this module must route through this guard so a fourth
+# occurrence, in a layout not yet written, doesn't need its own fix.
+_CORRUPTED_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(\s+\d{2}:\d{2}:\d{2})?$")
+
+
+def is_corrupted_date_text(s) -> bool:
+    """True if a cell's string form is an Excel-auto-formatted date/datetime
+    ('2022-03-10' or '2022-03-10 00:00:00') — i.e. unrecoverable, not a real
+    logged value. Callers must skip numeric extraction on such text rather
+    than parsing a fragment (e.g. the year) out of it."""
+    return bool(s) and bool(_CORRUPTED_DATE_RE.match(str(s).strip()))
+
+
 # ── Scalar token parsers ──────────────────────────────────────────────────────
 def parse_percent(text) -> Optional[float]:
     """'@ 65%' -> 65.0"""
+    if is_corrupted_date_text(text):
+        return None
     m = re.search(r"(\d+(?:\.\d+)?)\s*%", str(text or ""))
     return float(m.group(1)) if m else None
 
@@ -54,11 +79,19 @@ def parse_rpe(text) -> Optional[float]:
 
 
 def parse_number_list(text) -> List[float]:
-    """'100,150,150,120' or '10+10+5' -> list of floats (comma or plus separated)."""
+    """'100,150,150,120' or '10+10+5' -> list of floats (comma or plus separated).
+
+    Each comma/plus-separated token is checked against the corrupted-date
+    guard individually — a token that's an auto-formatted date contributes
+    nothing to the list (not a fabricated fragment) rather than skipping the
+    whole cell, since other tokens in the same list may still be genuine.
+    """
     if text is None:
         return []
     out: List[float] = []
     for tok in re.split(r"[,+]", str(text)):
+        if is_corrupted_date_text(tok):
+            continue
         m = re.search(r"-?\d+(?:\.\d+)?", tok)
         if m:
             out.append(float(m.group()))
@@ -92,6 +125,8 @@ def parse_weight_token(text, default_unit: str = "lb") -> WeightToken:
     s = str(text).strip()
     if s == "":
         return WeightToken(None, "unknown")
+    if is_corrupted_date_text(s):
+        return WeightToken(None, "unknown", note=f"corrupted cell (Excel auto-date): {s}")
     if re.fullmatch(r"bw", s, re.I) or re.search(r"\bbw\b", s, re.I):
         return WeightToken(None, "bw", note=s)
     if re.search(r"plate", s, re.I):
@@ -107,28 +142,60 @@ def parse_weight_token(text, default_unit: str = "lb") -> WeightToken:
     return WeightToken(value, default_unit, per_side=per_side, note=_paren_note(s))
 
 
-def split_concatenated_weight(raw: str, n: int) -> Optional[List[float]]:
-    """A spreadsheet artefact: N per-set weights got concatenated into one
-    number with no separator ('200190190' for 3 sets of ~190-200 lb).
-
-    Recovered by splitting into ``n`` equal 3-digit chunks when the digit count
-    matches exactly and every chunk falls in a plausible barbell-weight range —
-    otherwise returns None so the caller falls back to treating it as a single
-    (probably wrong, but at least not fabricated) value.
-    """
-    digits = raw.strip().split(".")[0]
-    if not digits.isdigit() or n <= 1 or len(digits) != 3 * n:
+def _split_into_3digit_chunks(digits: str) -> Optional[List[float]]:
+    if len(digits) % 3 != 0:
         return None
     chunks = [digits[i : i + 3] for i in range(0, len(digits), 3)]
     values = [float(c) for c in chunks]
     return values if all(40 <= v <= 600 for v in values) else None
 
 
+def split_concatenated_weight(raw: str, n: Optional[int] = None) -> Optional[List[float]]:
+    """A spreadsheet artefact: several per-set weights got concatenated into
+    one number with no separator ('200190190' for 3 sets of ~190-200 lb).
+
+    Tries ``n`` (typically the row's own Sets count) equal 3-digit chunks
+    first. The number of logged weights doesn't always match the nominal set
+    count, though (verified: a row prescribed for 3 sets sometimes only has 2
+    weights concatenated, e.g. warm-up + working weight) — when ``n`` doesn't
+    produce a valid split, falls back to inferring the chunk count directly
+    from the digit length (still requiring an exact 3-digits-per-chunk fit and
+    every chunk to fall in a plausible barbell-weight range). Returns None,
+    never a guess, when nothing fits — the caller then keeps the single
+    (probably wrong, but at least not fabricated) original value.
+    """
+    digits = raw.strip().split(".")[0]
+    if not digits.isdigit() or len(digits) < 6:
+        return None
+    if n and n > 1 and len(digits) == 3 * n:
+        result = _split_into_3digit_chunks(digits)
+        if result:
+            return result
+    return _split_into_3digit_chunks(digits)
+
+
+_RANGE_PAREN_RE = re.compile(r"x?\s*\d+\s*-\s*\d+\s*\((\d+(?:\.\d+)?)\)", re.I)
+
+
 def parse_reps_token(text) -> Tuple[Optional[float], Optional[str]]:
-    """A rep cell like 'x6', 'x6 (4)', '10', '8 ish' -> (reps, parenthetical note)."""
+    """A rep cell like 'x6', 'x6 (4)', '10', '8 ish' -> (reps, parenthetical note).
+
+    Special case, verified against real cells: 'x4-6 (6)' is a prescribed rep
+    RANGE with the actual logged value in parens — the range is the target,
+    the parenthetical is what was really performed, so it's preferred over
+    blindly taking the range's low end. This does NOT apply to a bare (non-
+    range) cell like '100 x6 (4)', where the parenthetical's meaning is
+    unverified — that case keeps returning the main token with the
+    parenthetical only as a note, exactly as before.
+    """
     if text is None:
         return None, None
     s = str(text).strip()
+    if is_corrupted_date_text(s):
+        return None, f"corrupted cell (Excel auto-date): {s}"
+    rm = _RANGE_PAREN_RE.search(s)
+    if rm:
+        return float(rm.group(1)), f"prescribed range: {s.split('(')[0].strip()}"
     note = _paren_note(s)
     m = re.search(r"x?\s*(\d+(?:\.\d+)?)", s, re.I)
     reps = float(m.group(1)) if m else None
@@ -138,6 +205,8 @@ def parse_reps_token(text) -> Tuple[Optional[float], Optional[str]]:
 def parse_weight_reps(text) -> Tuple[Optional[float], Optional[float], Optional[str]]:
     """Combined weight+reps cell, e.g. '100 x6 (4)' -> (100.0, 6.0, '4')."""
     s = str(text or "")
+    if is_corrupted_date_text(s):
+        return None, None, f"corrupted cell (Excel auto-date): {s}"
     note = _paren_note(s)
     mw = re.match(r"\s*(\d+(?:\.\d+)?)", s)
     weight = float(mw.group(1)) if mw else None

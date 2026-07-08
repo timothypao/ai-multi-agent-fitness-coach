@@ -154,11 +154,19 @@ def _parse_subB(grid, sheet, program, block) -> List[SessionRec]:
         rpe = base.parse_rpe(weight_c)              # 'RPE9 (135)' -> 9
         wt = base.parse_weight_token(weight_c) if weight_c else base.WeightToken(None, "lb")
         unit = wt.unit if wt.unit in ("lb", "kg", "bw", "plates") else "lb"
+        weight_list = [wt.value] if wt.value is not None else []
+        # A single concatenated weight cell (no comma list) covering multiple
+        # sets — same recovery as Idriss/standard_block (e.g. '120100100' for
+        # 3 sets -> [120, 100, 100]).
+        if weight_c and len(weight_list) <= 1 and set_count and set_count > 1:
+            split = base.split_concatenated_weight(weight_c, set_count)
+            if split:
+                weight_list = split
         current.strength_sets.extend(
             base.build_sets_from_lists(
                 exercise_raw=name,
                 reps_list=base.parse_number_list(reps_c) if reps_c else [],
-                weight_list=[wt.value] if wt.value is not None else [],
+                weight_list=weight_list,
                 unit=unit,
                 is_planned=False,
                 rpe=rpe,
