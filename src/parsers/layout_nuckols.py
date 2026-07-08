@@ -31,7 +31,7 @@ LAYOUT = "nuckols"
 
 _SET_RE = re.compile(
     r"^\D*?(\d+(?:\.\d+)?)\s*lbs?\.?\s*[x×]\s*(\d+(?:\.\d+)?)"
-    r"(?:\s*sets?\s*[x×]\s*(\d+(?:\.\d+)?))?",
+    r"(?:\s*sets?\s*[x×]\s*(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?)?",
     re.I,
 )
 _SEPARATOR_RE = re.compile(r"^[—\-\s]+$")  # runs of em-dashes / hyphens
@@ -85,25 +85,39 @@ def _parse_diary_sheet(grid, sheet: str, program: ProgramRec) -> List[SessionRec
             m = _SET_RE.match(text)
             if m and current_exercise:
                 weight = float(m.group(1))
-                reps = float(m.group(2))
                 rpe_m = _RPE_TOKEN_RE.search(text)
                 rpe = float(rpe_m.group(1)) if rpe_m else None
-                idx = set_index_by_exercise.get(current_exercise, 0) + 1
-                set_index_by_exercise[current_exercise] = idx
-                sess.strength_sets.append(
-                    StrengthSetRec(
-                        set_index=idx,
-                        exercise_raw=current_exercise,
-                        reps=reps,
-                        weight_orig=weight,
-                        unit_orig="lb",
-                        weight_kg=units.lb_to_kg(weight),
-                        rpe=rpe,
-                        is_planned=False,
-                        is_inferred_set=False,
-                        raw_value=text,
+
+                if m.group(3):
+                    # 'Wlbs x N sets x M[-M2]' — group(2) is the SET COUNT,
+                    # group(3)/(4) the actual reps-per-set (range midpoint if
+                    # given). An earlier version stored group(2) [the set
+                    # count] as if it were reps and silently discarded the
+                    # real per-set reps value entirely.
+                    n_sets = int(float(m.group(2)))
+                    reps_lo = float(m.group(3))
+                    reps = (reps_lo + float(m.group(4))) / 2 if m.group(4) else reps_lo
+                else:
+                    n_sets = 1
+                    reps = float(m.group(2))
+
+                for _ in range(n_sets):
+                    idx = set_index_by_exercise.get(current_exercise, 0) + 1
+                    set_index_by_exercise[current_exercise] = idx
+                    sess.strength_sets.append(
+                        StrengthSetRec(
+                            set_index=idx,
+                            exercise_raw=current_exercise,
+                            reps=reps,
+                            weight_orig=weight,
+                            unit_orig="lb",
+                            weight_kg=units.lb_to_kg(weight),
+                            rpe=rpe,
+                            is_planned=False,
+                            is_inferred_set=n_sets > 1,
+                            raw_value=text,
+                        )
                     )
-                )
             elif not m and 2 <= len(text) <= 40 and not text.lower().startswith(("cred", "(")):
                 # A short, non-set, non-credit line = a new exercise name.
                 current_exercise = text.strip()

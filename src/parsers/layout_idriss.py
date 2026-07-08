@@ -62,18 +62,6 @@ def _session_date(start_iso: Optional[str], week: int, day: int) -> Optional[str
     return (d + timedelta(weeks=week - 1, days=day - 1)).date().isoformat()
 
 
-_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}")
-
-
-def _is_corrupted_date_text(s: Optional[str]) -> bool:
-    """True if a cell's string form is an Excel-auto-formatted date/datetime —
-    e.g. '2021-06-07 00:00:00'. These cells hold no recoverable original value
-    (see module docstring: attempting numeric recovery here fabricated wrong
-    data in testing), so callers should treat them as unrecoverable, not parse
-    a number out of the string."""
-    return bool(s) and bool(_ISO_DATE_RE.match(s.strip()))
-
-
 def _parse_actual(raw: str, sets_n: Optional[int], planned_reps: List[float]):
     """-> (weight_list, reps_list, note)."""
     s = raw.strip()
@@ -95,13 +83,23 @@ def _parse_actual(raw: str, sets_n: Optional[int], planned_reps: List[float]):
     m = re.match(r"\s*(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)", s)
     if m:
         return [float(m.group(1))], planned_reps, f"ambiguous unit pair: {s}"
-    # concatenated per-set weights
-    if sets_n and sets_n > 1:
-        split = base.split_concatenated_weight(s, sets_n)
-        if split:
-            return split, planned_reps, f"recovered from concatenated cell: {s}"
+    # Concatenated per-set weights. Tried unconditionally (not just when
+    # sets_n>1) — split_concatenated_weight can auto-detect the chunk count
+    # from digit length alone, and a row can carry a concatenated cell even
+    # when its own Sets column is blank/1 (verified: '150155' with no usable
+    # sets_n still cleanly splits into [150, 155]).
+    split = base.split_concatenated_weight(s, sets_n)
+    if split:
+        return split, planned_reps, f"recovered from concatenated cell: {s}"
     wt = base.parse_weight_token(s)
-    return ([wt.value] if wt.value is not None else []), planned_reps, wt.note
+    value = wt.value
+    note = wt.note
+    if value and value > 999:
+        # No real free-weight/machine entry in this dataset exceeds ~1000 lb —
+        # an unsplit implausible value is flagged as untrustworthy rather than
+        # presented as an ordinary weight (see standard_block's identical guard).
+        note = f"implausible weight value, likely an unrecovered concatenation artifact: {s}"
+    return ([value] if value is not None else []), planned_reps, note
 
 
 def parse(path) -> List[SessionRec]:
@@ -180,7 +178,7 @@ def parse(path) -> List[SessionRec]:
                 reps_raw = reps_str
 
             target_rpe = None
-            if intensity_c and not _is_corrupted_date_text(intensity_c):
+            if intensity_c and not base.is_corrupted_date_text(intensity_c):
                 target_rpe = base.parse_rpe(intensity_c)
 
             # Planned sets.
@@ -204,7 +202,7 @@ def parse(path) -> List[SessionRec]:
                 # recoverable — parsing a number out of its string form would
                 # silently leak the year in as a bogus RPE (verified in
                 # testing). Treat as unknown and flag it instead.
-                if _is_corrupted_date_text(actual_rpe_c):
+                if base.is_corrupted_date_text(actual_rpe_c):
                     rpe_list = []
                     note = "; ".join(x for x in (note, f"actual RPE cell corrupted (date): {actual_rpe_c}") if x)
                 else:
