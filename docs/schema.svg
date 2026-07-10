@@ -1,0 +1,165 @@
+<svg viewBox="0 0 1180 760" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6472"/>
+    </marker>
+    <marker id="arrowSoft" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b98900"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1180" height="760" fill="#ffffff"/>
+
+  <!-- ===== Section labels ===== -->
+  <text x="24" y="28" font-size="13" font-weight="700" fill="#8a93a2" letter-spacing="1">SESSION GRAIN</text>
+  <text x="640" y="28" font-size="13" font-weight="700" fill="#8a93a2" letter-spacing="1">DAILY GRAIN</text>
+  <text x="900" y="28" font-size="13" font-weight="700" fill="#8a93a2" letter-spacing="1">MEAL GRAIN</text>
+
+  <!-- ===== program ===== -->
+  <g>
+    <rect x="24" y="48" width="200" height="86" rx="8" fill="#eef2ff" stroke="#4c5fd5" stroke-width="1.5"/>
+    <text x="36" y="70" font-size="14" font-weight="700" fill="#28306b">program</text>
+    <text x="36" y="90" font-size="11.5" fill="#4a5170">name, program_type, coach</text>
+    <text x="36" y="106" font-size="11.5" fill="#4a5170">start_date, end_date</text>
+    <text x="36" y="122" font-size="11.5" fill="#8a93a2">one training-log file</text>
+  </g>
+
+  <!-- ===== block ===== -->
+  <g>
+    <rect x="24" y="166" width="200" height="86" rx="8" fill="#eef2ff" stroke="#4c5fd5" stroke-width="1.5"/>
+    <text x="36" y="188" font-size="14" font-weight="700" fill="#28306b">block</text>
+    <text x="36" y="208" font-size="11.5" fill="#4a5170">name, block_index</text>
+    <text x="36" y="224" font-size="11.5" fill="#4a5170">week_offset, focus</text>
+    <text x="36" y="240" font-size="11.5" fill="#8a93a2">one sheet / mesocycle</text>
+  </g>
+  <path d="M124,134 L124,166" stroke="#5b6472" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ===== session (hub) ===== -->
+  <g>
+    <rect x="24" y="330" width="230" height="150" rx="8" fill="#e9f7ef" stroke="#1f9d55" stroke-width="2"/>
+    <text x="36" y="354" font-size="15" font-weight="700" fill="#0d5a30">session</text>
+    <text x="36" y="374" font-size="11.5" fill="#265c3f">date, date_precision</text>
+    <text x="36" y="390" font-size="11.5" fill="#265c3f">activity_type, is_planned</text>
+    <text x="36" y="406" font-size="11.5" fill="#265c3f">source, source_id, source_file</text>
+    <text x="36" y="422" font-size="11.5" fill="#265c3f">source_layout</text>
+    <text x="36" y="438" font-size="11.5" fill="#265c3f">duration_s, calories, avg_hr…</text>
+    <text x="36" y="460" font-size="11" fill="#4c8f68" font-style="italic">UNIQUE(source, source_id)</text>
+  </g>
+  <path d="M124,252 L124,330" stroke="#5b6472" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- program -> session (optional direct) -->
+  <path d="M224,91 C 300,91 300,405 254,405" stroke="#b7bec9" stroke-width="1.2" fill="none" stroke-dasharray="3,3"/>
+  <text x="262" y="230" font-size="10" fill="#9aa2ae">program_id (nullable)</text>
+
+  <!-- ===== strength_set ===== -->
+  <g>
+    <rect x="24" y="530" width="230" height="110" rx="8" fill="#fff4e5" stroke="#c97a12" stroke-width="1.5"/>
+    <text x="36" y="552" font-size="14" font-weight="700" fill="#7a4400">strength_set</text>
+    <text x="36" y="572" font-size="11.5" fill="#5c4523">set_index, exercise_raw</text>
+    <text x="36" y="588" font-size="11.5" fill="#5c4523">reps, weight_orig / weight_kg</text>
+    <text x="36" y="604" font-size="11.5" fill="#5c4523">rpe, is_planned, raw_value</text>
+    <text x="36" y="622" font-size="11" fill="#9c6b1f" font-style="italic">one row per set, per phase</text>
+  </g>
+  <path d="M139,480 L139,530" stroke="#5b6472" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ===== cardio_detail ===== -->
+  <g>
+    <rect x="278" y="530" width="220" height="110" rx="8" fill="#fff4e5" stroke="#c97a12" stroke-width="1.5"/>
+    <text x="290" y="552" font-size="14" font-weight="700" fill="#7a4400">cardio_detail</text>
+    <text x="290" y="572" font-size="11.5" fill="#5c4523">distance_m, avg_pace_s_per_km</text>
+    <text x="290" y="588" font-size="11.5" fill="#5c4523">moving_time_s, elevation_gain_m</text>
+    <text x="290" y="604" font-size="11.5" fill="#5c4523">avg_cadence, avg_watts, gear</text>
+    <text x="290" y="622" font-size="11" fill="#9c6b1f" font-style="italic">1:1 with session (PK = session_id)</text>
+  </g>
+  <path d="M254,410 C 330,410 330,470 340,530" stroke="#5b6472" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- ===== note ===== -->
+  <g>
+    <rect x="24" y="672" width="230" height="70" rx="8" fill="#f3f0ff" stroke="#7a4fd6" stroke-width="1.5"/>
+    <text x="36" y="694" font-size="14" font-weight="700" fill="#3d1f80">note</text>
+    <text x="36" y="712" font-size="11.5" fill="#4a3570">entity_type, entity_id, text</text>
+    <text x="36" y="728" font-size="11" fill="#8a72c4" font-style="italic">session | set | program | nutrition…</text>
+  </g>
+  <path d="M139,640 L139,672" stroke="#5b6472" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ===== session_link (self, soft link) ===== -->
+  <g>
+    <rect x="278" y="330" width="220" height="120" rx="8" fill="#fff8e1" stroke="#b98900" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="290" y="352" font-size="14" font-weight="700" fill="#6b4c00">session_link</text>
+    <text x="290" y="372" font-size="11.5" fill="#6b4c00">session_a, session_b</text>
+    <text x="290" y="388" font-size="11.5" fill="#6b4c00">match_type, matched_on</text>
+    <text x="290" y="404" font-size="11.5" fill="#6b4c00">confidence</text>
+    <text x="290" y="424" font-size="11" fill="#9c7a1f" font-style="italic">soft link only — sessions are</text>
+    <text x="290" y="438" font-size="11" fill="#9c7a1f" font-style="italic">NEVER merged, both rows persist</text>
+  </g>
+  <path d="M254,380 C 266,380 266,380 278,380" stroke="#b98900" stroke-width="1.5" marker-end="url(#arrowSoft)" marker-start="url(#arrowSoft)"/>
+
+  <!-- ===== exercise_map (deferred) ===== -->
+  <g>
+    <rect x="278" y="672" width="220" height="70" rx="8" fill="#f4f4f4" stroke="#9aa2ae" stroke-width="1.2" stroke-dasharray="4,3"/>
+    <text x="290" y="694" font-size="13.5" font-weight="700" fill="#5b6472">exercise_map</text>
+    <text x="290" y="712" font-size="11" fill="#7a828e">exercise_raw -&gt; canonical</text>
+    <text x="290" y="728" font-size="10.5" fill="#9aa2ae" font-style="italic">deferred — created empty, roadmapped</text>
+  </g>
+  <path d="M139,600 C 210,660 210,700 278,707" stroke="#9aa2ae" stroke-width="1.2" fill="none" stroke-dasharray="3,3" marker-end="url(#arrow)"/>
+
+  <!-- ===== daily_metrics ===== -->
+  <g>
+    <rect x="626" y="80" width="230" height="140" rx="8" fill="#e6f4f9" stroke="#0f7ea8" stroke-width="1.5"/>
+    <text x="638" y="102" font-size="14" font-weight="700" fill="#0a4a63">daily_metrics</text>
+    <text x="638" y="122" font-size="11.5" fill="#1e5570">date, source, source_file</text>
+    <text x="638" y="138" font-size="11.5" fill="#1e5570">bodyweight_kg / orig / unit</text>
+    <text x="638" y="154" font-size="11.5" fill="#1e5570">sleep, HRV, resting_hr, stress</text>
+    <text x="638" y="170" font-size="11.5" fill="#1e5570">body_battery, vo2max, steps…</text>
+    <text x="638" y="192" font-size="11" fill="#3a87a3" font-style="italic">wide, one row per (date, source)</text>
+    <text x="638" y="207" font-size="11" fill="#3a87a3" font-style="italic">mfp | garmin | sheets — never merged</text>
+  </g>
+
+  <!-- ===== v_bodyweight ===== -->
+  <g>
+    <rect x="626" y="260" width="230" height="100" rx="8" fill="#ffffff" stroke="#0f7ea8" stroke-width="1.5" stroke-dasharray="6,3"/>
+    <text x="638" y="282" font-size="14" font-weight="700" fill="#0a4a63">v_bodyweight  (view)</text>
+    <text x="638" y="302" font-size="11.5" fill="#1e5570">preferred = mfp &gt; garmin &gt; sheets</text>
+    <text x="638" y="318" font-size="11.5" fill="#1e5570">bw_mfp, bw_garmin, bw_sheets</text>
+    <text x="638" y="334" font-size="11.5" fill="#1e5570">max_source_delta_kg</text>
+    <text x="638" y="350" font-size="11" fill="#3a87a3" font-style="italic">reconciled for reading; nothing dropped</text>
+  </g>
+  <path d="M741,220 L741,260" stroke="#5b6472" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ===== nutrition_entry ===== -->
+  <g>
+    <rect x="900" y="80" width="256" height="140" rx="8" fill="#fdeaf0" stroke="#c22368" stroke-width="1.5"/>
+    <text x="912" y="102" font-size="14" font-weight="700" fill="#7a1140">nutrition_entry</text>
+    <text x="912" y="122" font-size="11.5" fill="#7a1140">date, meal, source</text>
+    <text x="912" y="138" font-size="11.5" fill="#7a1140">calories, protein_g, carbs_g, fat_g</text>
+    <text x="912" y="154" font-size="11.5" fill="#7a1140">fiber, sugar, sodium, micros…</text>
+    <text x="912" y="170" font-size="11.5" fill="#7a1140">note, raw_value</text>
+    <text x="912" y="192" font-size="11" fill="#b04d80" font-style="italic">meal grain — no per-food rows</text>
+    <text x="912" y="207" font-size="11" fill="#b04d80" font-style="italic">(export has no food-level detail)</text>
+  </g>
+
+  <!-- ===== v_nutrition_daily ===== -->
+  <g>
+    <rect x="900" y="260" width="256" height="100" rx="8" fill="#ffffff" stroke="#c22368" stroke-width="1.5" stroke-dasharray="6,3"/>
+    <text x="912" y="282" font-size="14" font-weight="700" fill="#7a1140">v_nutrition_daily  (view)</text>
+    <text x="912" y="302" font-size="11.5" fill="#7a1140">SUM(calories/macros) per date</text>
+    <text x="912" y="318" font-size="11.5" fill="#7a1140">logged_meal_count</text>
+    <text x="912" y="334" font-size="11.5" fill="#7a1140">is_complete flag</text>
+    <text x="912" y="350" font-size="11" fill="#b04d80" font-style="italic">meals&gt;=3 AND kcal&gt;=1200</text>
+  </g>
+  <path d="M1028,220 L1028,260" stroke="#5b6472" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ===== Legend ===== -->
+  <g transform="translate(626,420)">
+    <text x="0" y="0" font-size="13" font-weight="700" fill="#8a93a2" letter-spacing="1">DESIGN RULES</text>
+    <text x="0" y="26" font-size="12" fill="#3a4150">• Set-level grain — no aggregation baked into strength_set</text>
+    <text x="0" y="48" font-size="12" fill="#3a4150">• is_planned is a row discriminator, never dual planned/actual columns</text>
+    <text x="0" y="70" font-size="12" fill="#3a4150">• Every row carries source / source_id / source_file — full provenance</text>
+    <text x="0" y="92" font-size="12" fill="#3a4150">• Overlapping sources are soft-linked (session_link), never merged</text>
+    <text x="0" y="114" font-size="12" fill="#3a4150">• Units normalised inline; original value + unit always preserved</text>
+    <text x="0" y="136" font-size="12" fill="#3a4150">• Rollups are VIEWS, computed at query time — never baked aggregates</text>
+    <text x="0" y="158" font-size="12" fill="#3a4150">• Ambiguous/unrecoverable cells -&gt; NULL + flagged raw_value, never a guess</text>
+  </g>
+
+  <text x="24" y="758" font-size="11" fill="#b3b9c2">canonical.db — SQLite — generated from src/schema.sql</text>
+</svg>
