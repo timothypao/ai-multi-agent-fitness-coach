@@ -6,6 +6,9 @@ data/*.db
 data/*.sqlite
 data/*.sqlite3
 data/interim/
+# Agent run traces — quote the athlete's real training history verbatim as
+# grounding evidence, so they carry the same "never commit" status as the DB.
+traces/
 
 # Raw export folders at the project root, matched generically (not by exact
 # name) since these get re-exported periodically and the name/date suffix
@@ -21,6 +24,7 @@ Google Sheets Training Logs*/
 __pycache__/
 *.pyc
 .pytest_cache/
+*.egg-info/
 
 # ── OS cruft ─────────────────────────────────────────────────────────────────
 .DS_Store

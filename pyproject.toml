@@ -2,10 +2,12 @@
 name = "fitness-coach-data"
 version = "0.1.0"
 description = "Consolidates ~7 years of lifting + running exports into one canonical SQLite store."
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = [
     "pandas>=2.0",
     "openpyxl>=3.1",
+    "anthropic>=0.40",
+    "mcp>=1.0",
 ]
 
 [project.optional-dependencies]

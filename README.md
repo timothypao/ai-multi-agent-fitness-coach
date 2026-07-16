@@ -1,6 +1,6 @@
 # AI Multi-Agent Fitness Coach: Data Consolidation
 
-The data layer for a multi-agent, MCP-orchestrated fitness coach whose recommendations are grounded in ~7 years of one athlete's real lifting and running history. This repo turns that scattered history into one canonical SQLite store: a Strava export, 18 hand-built Google Sheets training logs (2019–2025, across seven distinct layouts), a MyFitnessPal export, and a pending Garmin export. The schema is built to support agent retrieval later without a rewrite. No agents, tools, or eval code live here yet; that comes next.
+A multi-agent, MCP-orchestrated fitness coach whose recommendations are grounded in ~7 years of one athlete's real lifting and running history. **Phase 1** (data consolidation) turned that scattered history into one canonical SQLite store: a Strava export, 18 hand-built Google Sheets training logs (2019–2025, across seven distinct layouts), a MyFitnessPal export, and a pending Garmin export. **Phase 2** (current) builds a single grounded coaching agent over that store: a small MCP tool layer that reads `canonical.db`, plus a hand-written agent loop that answers "what should my next training block be?" with a structured recommendation citing the exact tool results that justify it.
 
 ## Four sources, three grains
 
@@ -61,14 +61,29 @@ When a value is ambiguous or unrecoverable, it's stored as `NULL` with the origi
 
 ## Setup
 
+Requires **Python 3.10+** (the `mcp` SDK's floor). If your system Python is older, [`uv`](https://docs.astral.sh/uv/) can install and manage one without touching system Python: `uv python install 3.12 && uv venv --python 3.12 .venv`.
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install pandas openpyxl pytest
+pip install -e ".[dev]"     # pandas, openpyxl, anthropic, mcp, pytest
 
-python -m pytest tests/     # 21 tests, the DSL parser's primary guard
-python -m src.ingest        # rebuild data/canonical.db from scratch (idempotent)
-python -m src.qa            # coverage, fidelity spot-checks, crosswalk rate
+python -m pytest tests/           # DSL parser tests + Phase 2 unit/regression tests
+python -m src.ingest              # rebuild data/canonical.db from scratch (idempotent)
+python -m src.qa                  # coverage, fidelity spot-checks, crosswalk rate
+python -m src.mcp_server.validate_stall   # sanity-check is_stalled against real lift history
 ```
 
-`src/ingest.py` drops and recreates every table on each run, so every build is clean. Raw exports are read in place from their export folders at the project root and are gitignored along with `data/*.db`. This is personal health data and none of it is committed.
+`src/ingest.py` drops and recreates every table on each run (including the `exercise_map` canonicalization seed for the big-3 barbell lifts), so every build is clean. Raw exports are read in place from their export folders at the project root and are gitignored along with `data/*.db`. This is personal health data and none of it is committed — the same applies to `traces/`, which the agent writes per-run logs to.
+
+### Phase 2: running the coaching agent
+
+Needs Anthropic credentials on the environment (`ANTHROPIC_API_KEY`, or an `ant auth login` profile):
+
+```bash
+python -m src.mcp_server.server   # run the MCP tool server standalone (stdio), e.g. for `mcp dev` or Claude Desktop
+python -m src.agent.run "What should my next training block be?"
+python -m src.agent.run "What should my next block be if I'm prioritizing running?"
+```
+
+Prints a validated, grounded JSON recommendation to stdout and writes a full step-by-step trace to `traces/<timestamp>.jsonl`.
