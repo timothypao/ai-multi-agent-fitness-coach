@@ -152,7 +152,7 @@ def garmin_report(conn) -> None:
     _section("Garmin coverage (pending export)")
     n = _rows(conn, "SELECT COUNT(*) c FROM session WHERE source='garmin'")[0]["c"]
     if n == 0:
-        print("  no Garmin data ingested yet — export not yet present (see CLAUDE.md roadmap)")
+        print("  no Garmin data ingested yet — export not yet present (see README roadmap)")
         return
     print(f"  {n} Garmin sessions")
     linked = _rows(conn, "SELECT COUNT(*) c FROM session_link WHERE match_type='garmin_strava'")[0]["c"]
