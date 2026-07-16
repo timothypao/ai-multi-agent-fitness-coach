@@ -12,7 +12,7 @@ import sqlite3
 import time
 from typing import List
 
-from . import crosswalk, db, paths
+from . import canonicalize, crosswalk, db, paths
 from .parsers import mfp_exercise, mfp_measurement, mfp_nutrition, sheets, strava_csv
 
 
@@ -74,6 +74,10 @@ def main() -> None:
 
     _log("Linking sources:")
     crosswalk.run_all(conn)
+
+    _log("Canonicalising main lifts (exercise_map seed):")
+    n_map = canonicalize.seed_main_lifts(conn)
+    _log(f"  exercise_map: {n_map} raw->canonical rows")
 
     conn.close()
     _log(f"Done in {time.time() - t0:.1f}s")
